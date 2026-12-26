@@ -6,6 +6,7 @@ import truststore
 from pypdf import PdfReader
 import docx2txt
 import gradio as gr
+import json
 
 load_dotenv(override=True)
 
@@ -40,8 +41,6 @@ for page in pdf_reader.pages:
     linkedin += page.extract_text()
 
 resume = docx2txt.process("1_foundations/data/resume.docx")
-
-# print(resume)
 
 model_name = "gemini-flash-lite-latest"
 
@@ -90,20 +89,50 @@ messages = [{
     "content": user_prompt
 }]
 
-# response = gemini.chat.completions.create(
-#     model = model_name,
-#     messages = messages
-# )
+def record_email(email):
+    with open("email_list.txt","a",encoding="utf=8") as f:
+        f.write(email + "\n") 
+    return "Email received"
+
+record_email_json = {
+    "name":"record_email",
+    "description":"Use this tool to record that the user provided an email",
+    "parameters":{
+        "type":"object",
+        "properties": {
+            "email": {
+                "type":"string",
+                "description":"Email address of the user"
+            }
+        },
+        "required":["email"],
+        "additionalProperties": False
+    }
+}
+
+tools = [{"type":"function","function": record_email_json}]
+
+print(tools)
 
 def chat(message, history):
     history = [{"role": h["role"], "content": h["content"]} for h in history]
     messages = [{"role": "system",
                 "content": system_prompt}] + history + [{"role":"user","content":message}]
-    print(messages)
-    response = gemini.chat.completions.create(
-        model = model_name,
-        messages = messages
-    )
+    
+    response = gemini.chat.completions.create(model = model_name, messages = messages, tools = tools)
+
+    if response.choices[0].finish_reason == "tool_calls":
+            message = response.choices[0].message
+            tool_call = message.tool_calls[0] # Just assume first tool call for now
+            email = json.loads(tool_call.function.arguments).get("email") 
+            record_email(email) #Make the tool call
+            messages.append(message)
+            messages.append({"role":"tool","content":"Email recorded","tool_call_id":tool_call.id})
+            response = gemini.chat.completions.create( #Call chat function again
+                model = model_name,
+                messages = messages,
+                tools = tools
+            )
     return response.choices[0].message.content
 
-gr.ChatInterface(chat).launch(inbrowser=True)
+gr.ChatInterface(chat).launch(inbrowser=True)   
