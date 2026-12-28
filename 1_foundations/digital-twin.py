@@ -181,13 +181,9 @@ tools = [{"type":"function","function":record_user_details_json},{"type":"functi
 
 def handle_tool_calls_with_manual_if(tool_calls):
     results = []
-    print(f'toolcalls{tool_calls}')
     for tool_call in tool_calls:
         tool_name = tool_call.function.name
         arguments = json.loads(tool_call.function.arguments)
-        print(f'argumentss{arguments}')
-        print(f'Tool called: {tool_name}', flush=True)
-
 
         # The big if statement (not very good so we will replace this)
         if tool_name == 'record_user_details':
@@ -196,6 +192,16 @@ def handle_tool_calls_with_manual_if(tool_calls):
         elif tool_name == 'record_unknown_question':
             result = record_unknown_question(**arguments)
     
+        results.append({"role":"tool","content":json.dumps(result),"tool_call_id":tool_call.id})
+    return results
+
+def handle_tool_calls(tool_calls):
+    results = []
+    print(f'toolcalls{tool_calls}')
+    for tool_call in tool_calls:
+        tool_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+        result = globals()[tool_name](**arguments)    
         results.append({"role":"tool","content":json.dumps(result),"tool_call_id":tool_call.id})
     return results
 
@@ -209,7 +215,7 @@ def chat(message, history):
     while response.choices[0].finish_reason == "tool_calls":
             message = response.choices[0].message
             # 
-            results = handle_tool_calls_with_manual_if (message.tool_calls)
+            results = handle_tool_calls (message.tool_calls)
             print(f'results{results}')
             # for tool_call in message.tool_calls:
                 # email = json.loads(tool_call.function.arguments).get("email") 
