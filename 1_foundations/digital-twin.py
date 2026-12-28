@@ -93,7 +93,7 @@ def record_email(email):
     with open("email_list.txt","a",encoding="utf=8") as f:
         f.write(email + "\n") 
     return "Email received"
-
+    
 record_email_json = {
     "name":"record_email",
     "description":"Use this tool to record that the user provided an email",
@@ -112,8 +112,6 @@ record_email_json = {
 
 tools = [{"type":"function","function": record_email_json}]
 
-print(tools)
-
 def chat(message, history):
     history = [{"role": h["role"], "content": h["content"]} for h in history]
     messages = [{"role": "system",
@@ -121,13 +119,15 @@ def chat(message, history):
     
     response = gemini.chat.completions.create(model = model_name, messages = messages, tools = tools)
 
-    if response.choices[0].finish_reason == "tool_calls":
+    while response.choices[0].finish_reason == "tool_calls":
             message = response.choices[0].message
-            tool_call = message.tool_calls[0] # Just assume first tool call for now
-            email = json.loads(tool_call.function.arguments).get("email") 
-            record_email(email) #Make the tool call
             messages.append(message)
-            messages.append({"role":"tool","content":"Email recorded","tool_call_id":tool_call.id})
+
+            for tool_call in message.tool_calls:
+                email = json.loads(tool_call.function.arguments).get("email") 
+                record_email(email) #Make the tool call
+                messages.append({"role":"tool","content":"Email recorded","tool_call_id":tool_call.id})
+
             response = gemini.chat.completions.create( #Call chat function again
                 model = model_name,
                 messages = messages,
