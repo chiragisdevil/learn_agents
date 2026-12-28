@@ -25,7 +25,7 @@ else:
     print('Pushover token key not found')
 
 def push(message):
-    print(f"Push: {message}")
+    # print(f"Push: {message}")
     payload = {"user": pushover_user, "token": pushover_token, "message":message}
     requests.post(url=pushover_url, data = payload)
 

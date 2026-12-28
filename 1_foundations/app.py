@@ -61,7 +61,7 @@ def chat(message, history):
             message = response.choices[0].message
             # 
             results = handle_tool_calls (message.tool_calls)
-            print(f'results{results}')
+            # print(f'results{results}')
             # for tool_call in message.tool_calls:
                 # email = json.loads(tool_call.function.arguments).get("email") 
                 # record_email(email) #Make the tool call
