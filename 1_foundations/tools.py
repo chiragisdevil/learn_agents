@@ -66,7 +66,10 @@ record_unknown_question_json = {
 }
 
 tools = [{"type":"function","function":record_user_details_json},{"type":"function","function":record_unknown_question_json}]
-
+tool_map = {
+    "record_user_details":record_user_details,
+    "record_unknown_question":record_unknown_question
+}
 def handle_tool_calls_with_manual_if(tool_calls):
     results = []
     for tool_call in tool_calls:
@@ -88,7 +91,8 @@ def handle_tool_calls(tool_calls):
     for tool_call in tool_calls:
         tool_name = tool_call.function.name
         arguments = json.loads(tool_call.function.arguments)
-        result = globals()[tool_name](**arguments)    # Not very safe as LLM could use globals to make any tool call
+        tool = tool_map.get(tool_name)
+        result = tool(**arguments)    # Not very safe as LLM could use globals to make any tool call
         results.append({"role":"tool","content":json.dumps(result),"tool_call_id":tool_call.id})
     return results
 
